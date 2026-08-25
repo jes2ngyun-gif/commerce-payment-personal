@@ -27,9 +27,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
 
-
-   //  1. 신규 주문 생성 (Facade에서 엔티티를 저장)
-
+    // 1. 신규 주문 생성 (Facade에서 엔티티를 저장)
     @Transactional
     public Order createOrder(Member member, List<OrderItem> orderItems, int totalAmount) {
         Order order = Order.builder()
@@ -46,17 +44,13 @@ public class OrderService {
         return orderRepository.save(order);
     }
 
-
-    //  2. 내 주문 목록 조회 (QueryDSL 적용)
-
+    // 2. 내 주문 목록 조회 (QueryDSL 적용)
     public Page<OrderCreateResponse> getMyOrders(Long memberId, Pageable pageable) {
         Page<Order> orders = orderRepository.findMyOrders(memberId, pageable);
         return orders.map(OrderCreateResponse::new);
     }
 
-
-    //  3. 주문 상세 내역 조회
-
+    // 3. 주문 상세 내역 조회
     public OrderDetailResponse getOrderDetail(Long memberId, Long orderId) {
         Order order = orderRepository.findByIdWithItems(orderId)
                 .orElseThrow(() -> new CustomException(ErrorCode.ORDER_NOT_FOUND));
@@ -69,22 +63,24 @@ public class OrderService {
         return new OrderDetailResponse(order);
     }
 
-
-    //  4. 결제 전 주문 취소 (주문 상태 변경)
-
-
+    // 4. 결제 전 주문 취소 (주문 상태 변경)
     @Transactional
     public Order cancelOrder(Long memberId, Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new CustomException(ErrorCode.ORDER_NOT_FOUND));
 
+        // 소유권 검증
         if (!order.getMember().getId().equals(memberId)) {
             throw new CustomException(ErrorCode.ACCESS_DENIED);
         }
 
-        // 엔티티 내부에서 상태 변경 (PAYMENT_PENDING 내부적으로 동작)
-        order.cancelOrder();
+        // ▼ 추가: 결제 전(PAYMENT_PENDING) 주문만 이 API로 취소 가능
+        //    결제 완료(COMPLETED) 주문은 결제 취소(환불) 흐름으로만 취소해야 함
+        if (order.getStatus() != OrderStatus.PAYMENT_PENDING) {
+            throw new CustomException(ErrorCode.CANCEL_NOT_ALLOWED); // 409
+        }
 
+        order.cancelOrder();
         return order;
     }
 
