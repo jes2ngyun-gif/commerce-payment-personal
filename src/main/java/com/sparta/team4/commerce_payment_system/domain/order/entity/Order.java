@@ -75,8 +75,8 @@ public class Order extends BaseEntity {
     // 상태 전이 규칙
     private void changeStatus(OrderStatus newStatus) {
         if (!this.status.canTransitTo(newStatus)) {
-
-            throw new CustomException(ErrorCode.INVALID_REQUEST);
+            // 허용되지 않는 상태 전이 → 409 (400 INVALID_REQUEST 아님)
+            throw new CustomException(ErrorCode.INVALID_ORDER_STATUS);
         }
         this.status = newStatus;
     }
