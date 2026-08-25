@@ -49,12 +49,12 @@ public class PaymentService {
 
         // 결과에 따라 분기
         switch (request.result()) {
-            case "SUCCESS" -> {
+            case SUCCESS -> {
                 payment.complete(); // 결제: PENDING -> COMPLETED
                 payment.getOrder().completeOrder(); // 주문: PAYMENT_PENDING -> COMPLETED
                 cartService.deleteAllCartItems(requestedByMemberId); // 장바구니 비우기
             }
-            case "FAIL" -> {
+            case FAIL -> {
                 payment.fail(); // 결제: PENDING -> FAILED
                 payment.getOrder().cancelOrder(); // 주문: PAYMENT_PENDING -> CANCELLED
                 restoreStockAtPayment(targetOrder); // 재고 복구

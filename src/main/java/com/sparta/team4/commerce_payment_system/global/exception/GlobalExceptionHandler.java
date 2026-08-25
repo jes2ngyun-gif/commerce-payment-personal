@@ -3,6 +3,7 @@ package com.sparta.team4.commerce_payment_system.global.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -46,6 +47,18 @@ public class GlobalExceptionHandler {
                 e.getMessage()
         );
 
+        return ResponseEntity
+                .status(ErrorCode.INVALID_REQUEST.getStatus())
+                .body(body);
+    }
+
+    // 3.5. 요청 본문 파싱 실패 (잘못된 enum 값, 깨진 JSON 등) -> 400
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException e) {
+        ErrorResponse body = new ErrorResponse(
+                ErrorCode.INVALID_REQUEST.name(),
+                "요청 본문 형식이 올바르지 않습니다."
+        );
         return ResponseEntity
                 .status(ErrorCode.INVALID_REQUEST.getStatus())
                 .body(body);
