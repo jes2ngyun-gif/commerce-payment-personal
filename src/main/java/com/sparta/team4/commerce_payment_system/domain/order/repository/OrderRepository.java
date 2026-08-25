@@ -7,10 +7,13 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
-// JpaRepository & OrderRepositoryCustom을 다중 상속
 public interface OrderRepository extends JpaRepository<Order, Long>, OrderRepositoryCustom {
 
-    // 상세 조회 시 Fetch Join -> (N+1 문제 방지)
-    @Query("select o from Order o join fetch o.member join fetch o.orderItems where o.id = :orderId")
+    // 상세 조회 + 재고 복구용: 주문 + 회원 + 주문상품 + 상품까지 한 번에 로딩 (N+1 방지)
+    @Query("select o from Order o " +
+            "join fetch o.member " +
+            "join fetch o.orderItems oi " +
+            "join fetch oi.product " +          // 상품까지 fetch
+            "where o.id = :orderId")
     Optional<Order> findByIdWithItems(@Param("orderId") Long orderId);
 }

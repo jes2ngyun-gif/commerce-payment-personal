@@ -66,7 +66,7 @@ public class OrderService {
     // 4. 결제 전 주문 취소 (주문 상태 변경)
     @Transactional
     public Order cancelOrder(Long memberId, Long orderId) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdWithItems(orderId)
                 .orElseThrow(() -> new CustomException(ErrorCode.ORDER_NOT_FOUND));
 
         // 소유권 검증
@@ -74,7 +74,7 @@ public class OrderService {
             throw new CustomException(ErrorCode.ACCESS_DENIED);
         }
 
-        // ▼ 추가: 결제 전(PAYMENT_PENDING) 주문만 이 API로 취소 가능
+        // 결제 전(PAYMENT_PENDING) 주문만 이 API로 취소 가능
         //    결제 완료(COMPLETED) 주문은 결제 취소(환불) 흐름으로만 취소해야 함
         if (order.getStatus() != OrderStatus.PAYMENT_PENDING) {
             throw new CustomException(ErrorCode.CANCEL_NOT_ALLOWED); // 409
